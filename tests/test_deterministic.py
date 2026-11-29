@@ -168,3 +168,17 @@ def test_token_f1_compares_threshold_before_rounding(
 
     assert verdict.score == 0.6667
     assert verdict.passed is passed
+
+
+@pytest.mark.parametrize("bad", [-0.1, 1.5, float("nan"), float("inf")])
+def test_threshold_outside_unit_interval_is_rejected(bad: float) -> None:
+    with pytest.raises(ValueError, match="threshold must be between 0 and 1"):
+        TokenF1Judge(threshold=bad)
+    with pytest.raises(ValueError, match="threshold must be between 0 and 1"):
+        ContainsAllJudge(["x"], threshold=bad)
+
+
+@pytest.mark.parametrize("edge", [0.0, 1.0])
+def test_threshold_edges_are_accepted(edge: float) -> None:
+    assert TokenF1Judge(threshold=edge).threshold == edge
+    assert ContainsAllJudge(["x"], threshold=edge).threshold == edge

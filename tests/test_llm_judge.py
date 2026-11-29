@@ -355,3 +355,9 @@ def test_openai_client_honours_retry_after_http_date(
 def test_llm_judge_rejects_non_positive_max_attempts():
     with pytest.raises(ValueError, match="max_attempts must be at least 1"):
         LLMJudge(client=object(), rubric="r", max_attempts=0)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("bad", [-0.5, 2, float("nan")])
+def test_llm_judge_rejects_threshold_outside_unit_interval(bad: float):
+    with pytest.raises(ValueError, match="threshold must be between 0 and 1"):
+        LLMJudge(client=object(), rubric="r", threshold=bad)  # type: ignore[arg-type]

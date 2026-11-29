@@ -15,6 +15,7 @@ from typing import Protocol
 
 import httpx
 
+from evalforge.judges.deterministic import check_threshold
 from evalforge.models import Case, Verdict
 
 SYSTEM_PROMPT = (
@@ -218,6 +219,7 @@ class LLMJudge:
     name: str = "llm_judge"
 
     def __post_init__(self) -> None:
+        check_threshold(self.threshold)
         if self.max_attempts < 1:
             raise ValueError(
                 f"max_attempts must be at least 1, got {self.max_attempts}"

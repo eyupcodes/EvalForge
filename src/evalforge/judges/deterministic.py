@@ -14,6 +14,16 @@ from evalforge.models import Case, Verdict
 _PUNCT = str.maketrans("", "", string.punctuation)
 
 
+def check_threshold(threshold: float) -> None:
+    """Raise ``ValueError`` unless ``threshold`` is a finite number in [0, 1].
+
+    Scores are always in [0, 1], so any other threshold makes every case fail or
+    every case pass.
+    """
+    if not 0.0 <= threshold <= 1.0:  # also false for NaN
+        raise ValueError(f"threshold must be between 0 and 1, got {threshold!r}")
+
+
 def normalize(text: str) -> str:
     """Apply NFKC and case folding, drop punctuation and collapse whitespace.
 
@@ -57,6 +67,9 @@ class ContainsAllJudge:
     phrases: list[str]
     threshold: float = 1.0
     name: str = "contains_all"
+
+    def __post_init__(self) -> None:
+        check_threshold(self.threshold)
 
     def judge(self, case: Case) -> Verdict:
         if not self.phrases:
@@ -109,6 +122,9 @@ class TokenF1Judge:
 
     threshold: float = 0.5
     name: str = "token_f1"
+
+    def __post_init__(self) -> None:
+        check_threshold(self.threshold)
 
     def judge(self, case: Case) -> Verdict:
         reference = require_reference(case, self.name)
