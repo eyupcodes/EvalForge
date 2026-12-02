@@ -182,3 +182,25 @@ def test_bootstrap_ignores_undefined_kappa_resamples() -> None:
 def test_negative_bootstrap_is_rejected() -> None:
     with pytest.raises(ValueError, match="bootstrap"):
         agreement([_verdict("a", True)], {"a": True}, bootstrap=-1)
+
+
+def test_disagreements_are_off_by_default() -> None:
+    report = agreement([_verdict("a", True)], {"a": False})
+    assert report.disagreements is None
+
+
+def test_disagreements_list_both_kinds_sorted_by_case_id() -> None:
+    verdicts = [_verdict("c", True), _verdict("b", False), _verdict("a", True)]
+    labels = {"a": True, "b": True, "c": False}
+    report = agreement(verdicts, labels, disagreements=True)
+    assert [
+        (d.case_id, d.judge_passed, d.human_passed) for d in report.disagreements or []
+    ] == [
+        ("b", False, True),
+        ("c", True, False),
+    ]
+
+
+def test_disagreements_is_empty_list_on_perfect_agreement() -> None:
+    report = agreement([_verdict("a", True)], {"a": True}, disagreements=True)
+    assert report.disagreements == []

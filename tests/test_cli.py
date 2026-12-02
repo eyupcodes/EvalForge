@@ -706,3 +706,35 @@ def test_run_refuses_a_symlink_to_the_cases_file(cases_file, tmp_path):
     assert result.exit_code == 1
     assert "must not be the cases file" in result.output
     assert cases_file.read_text(encoding="utf-8") == before
+
+
+def test_agreement_show_disagreements_lists_wrong_cases(cases_file, tmp_path):
+    verdicts = make_verdicts(cases_file, tmp_path)
+    labels = write_labels(tmp_path, {"q1": False, "q2": False})
+    result = runner.invoke(
+        app, ["agreement", str(verdicts), str(labels), "--show-disagreements"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "disagreements: 1" in result.output
+    assert "q1: judge=pass human=fail" in result.output
+    assert "q2:" not in result.output
+
+
+def test_agreement_hides_disagreements_without_the_flag(cases_file, tmp_path):
+    verdicts = make_verdicts(cases_file, tmp_path)
+    labels = write_labels(tmp_path, {"q1": False, "q2": False})
+    result = runner.invoke(app, ["agreement", str(verdicts), str(labels)])
+    assert "disagreements" not in result.output
+
+
+def test_agreement_json_includes_disagreements_when_asked(cases_file, tmp_path):
+    verdicts = make_verdicts(cases_file, tmp_path)
+    labels = write_labels(tmp_path, {"q1": False, "q2": False})
+    result = runner.invoke(
+        app,
+        ["agreement", str(verdicts), str(labels), "--json", "--show-disagreements"],
+    )
+    report = json.loads(result.output)
+    assert report["disagreements"] == [
+        {"case_id": "q1", "judge_passed": True, "human_passed": False}
+    ]
