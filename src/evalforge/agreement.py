@@ -43,6 +43,14 @@ class ConfidenceIntervals(BaseModel):
     kappa: Interval
 
 
+class Disagreement(BaseModel):
+    """A case where the judge's pass/fail differs from the human label."""
+
+    case_id: str
+    judge_passed: bool
+    human_passed: bool
+
+
 class AgreementReport(BaseModel):
     """Agreement statistics between a judge and human labels."""
 
@@ -54,6 +62,7 @@ class AgreementReport(BaseModel):
     f1: float | None = None
     confusion: ConfusionMatrix
     ci: ConfidenceIntervals | None = None
+    disagreements: list[Disagreement] | None = None
 
 
 def _preview(ids: list[str]) -> str:
@@ -71,6 +80,7 @@ def agreement(
     *,
     bootstrap: int = 0,
     seed: int = 0,
+    disagreements: bool = False,
 ) -> AgreementReport:
     """Compare ``verdicts`` with ``human_labels`` (case id -> human pass/fail).
 
@@ -87,6 +97,9 @@ def agreement(
     is seeded, so the same inputs and ``seed`` give the same intervals. Resamples
     where kappa is undefined are left out of the kappa interval, which is ``None`` on
     both sides if every resample was degenerate.
+
+    With ``disagreements=True`` the report also lists, sorted by case id, every case
+    where the judge and the human label differ (``None`` otherwise).
 
     Raises ``ValueError`` if there are no verdicts, a case id appears twice, or the
     verdict ids and label ids do not match exactly, or ``bootstrap`` is negative.
@@ -126,6 +139,19 @@ def agreement(
         f1=f1,
         confusion=matrix,
         ci=_bootstrap(pairs, bootstrap, seed) if bootstrap else None,
+        disagreements=(
+            [
+                Disagreement(
+                    case_id=case_id,
+                    judge_passed=by_id[case_id],
+                    human_passed=human_labels[case_id],
+                )
+                for case_id in sorted(by_id)
+                if by_id[case_id] != human_labels[case_id]
+            ]
+            if disagreements
+            else None
+        ),
     )
 
 

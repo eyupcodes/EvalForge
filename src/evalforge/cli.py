@@ -276,11 +276,22 @@ def agreement_command(
         ),
     ] = 0,
     seed: Annotated[int, typer.Option(help="Seed for --bootstrap.")] = 0,
+    show_disagreements: Annotated[
+        bool,
+        typer.Option(
+            "--show-disagreements",
+            help="List the cases where the judge and the human label differ.",
+        ),
+    ] = False,
 ) -> None:
     """Compare judge verdicts with human pass/fail labels."""
     try:
         report = agreement(
-            read_verdicts(verdicts), read_labels(labels), bootstrap=bootstrap, seed=seed
+            read_verdicts(verdicts),
+            read_labels(labels),
+            bootstrap=bootstrap,
+            seed=seed,
+            disagreements=show_disagreements,
         )
     except (JsonlError, ValueError) as exc:
         fail(str(exc))
@@ -322,3 +333,9 @@ def print_report(report: AgreementReport) -> None:
         )
         typer.echo(f"  accuracy: {span(ci.accuracy.low, ci.accuracy.high)}")
         typer.echo(f"  kappa:    {span(ci.kappa.low, ci.kappa.high)}")
+    if report.disagreements is not None:
+        typer.echo(f"disagreements: {len(report.disagreements)}")
+        for item in report.disagreements:
+            judge = "pass" if item.judge_passed else "fail"
+            human = "pass" if item.human_passed else "fail"
+            typer.echo(f"  {item.case_id}: judge={judge} human={human}")
