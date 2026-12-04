@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- The deterministic judges treat the Turkish dotted capital `İ` as `i` when normalising, so `İSTANBUL` matches `istanbul` instead of failing exact-match and token-F1 comparisons (#74).
 - `evalforge agreement --show-disagreements` and `agreement(..., disagreements=True)` list the cases where the judge and the human label differ, sorted by case id; the JSON report gains a `disagreements` key (`null` unless requested) (#72).
 - `TokenF1Judge`, `ContainsAllJudge` and `LLMJudge` reject a `threshold` that is NaN or outside `[0, 1]` with a `ValueError`, instead of silently failing or passing every case (#70).
 - The package ships a PEP 561 `py.typed` marker, so type checkers in downstream projects use EvalForge's annotations (#68).

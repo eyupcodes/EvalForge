@@ -22,7 +22,7 @@ def test_normalize_strips_unicode_punctuation() -> None:
     assert normalize("\u201cParis\u201d\u2026") == "paris"
     assert normalize("state\u2011of\u2013the\u2014art") == "stateoftheart"
     assert normalize("\u00bfD\u00f6nerci mi\u003f \u00ab\u0130stanbul\u00bb") == (
-        "d\u00f6nerci mi i\u0307stanbul"
+        "d\u00f6nerci mi istanbul"
     )
 
 
@@ -182,3 +182,12 @@ def test_threshold_outside_unit_interval_is_rejected(bad: float) -> None:
 def test_threshold_edges_are_accepted(edge: float) -> None:
     assert TokenF1Judge(threshold=edge).threshold == edge
     assert ContainsAllJudge(["x"], threshold=edge).threshold == edge
+
+
+def test_normalize_folds_the_turkish_dotted_capital_i() -> None:
+    assert normalize("İSTANBUL") == normalize("istanbul") == "istanbul"
+
+
+def test_exact_match_ignores_the_turkish_dotted_capital_i() -> None:
+    case = Case(id="c", input="q", output="İstanbul", reference="istanbul")
+    assert ExactMatchJudge().judge(case).passed

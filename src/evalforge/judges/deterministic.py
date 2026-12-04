@@ -33,6 +33,9 @@ def normalize(text: str) -> str:
     folded = unicodedata.normalize(
         "NFKC", unicodedata.normalize("NFKC", text).casefold()
     )
+    # casefold() turns the Turkish dotted capital "İ" into "i" + U+0307; drop the
+    # stray dot so "İSTANBUL" equals "istanbul".
+    folded = folded.replace("i\u0307", "i")
     stripped = folded.translate(_PUNCT)
     kept = (ch for ch in stripped if not unicodedata.category(ch).startswith("P"))
     return " ".join("".join(kept).split())
