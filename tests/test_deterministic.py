@@ -191,3 +191,19 @@ def test_normalize_folds_the_turkish_dotted_capital_i() -> None:
 def test_exact_match_ignores_the_turkish_dotted_capital_i() -> None:
     case = Case(id="c", input="q", output="İstanbul", reference="istanbul")
     assert ExactMatchJudge().judge(case).passed
+
+
+@pytest.mark.parametrize(
+    ("output", "reference"),
+    [("!!", "??"), ("", "."), (".", ""), ("...", "Paris")],
+)
+def test_exact_match_rejects_unrelated_punctuation_only_text(
+    output: str, reference: str
+) -> None:
+    verdict = ExactMatchJudge().judge(make_case(output, reference))
+    assert verdict.passed is False
+    assert verdict.score == 0.0
+
+
+def test_exact_match_accepts_identical_punctuation_only_text() -> None:
+    assert ExactMatchJudge().judge(make_case("?!", "?!")).passed is True
