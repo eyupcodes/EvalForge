@@ -52,7 +52,14 @@ class ExactMatchJudge:
         reference = require_reference(case, self.name)
         output = case.output
         if self.normalized:
-            output, reference = normalize(output), normalize(reference)
+            normalized_output = normalize(output)
+            normalized_reference = normalize(reference)
+            if normalized_output and normalized_reference:
+                output, reference = normalized_output, normalized_reference
+            else:
+                # Punctuation-only text normalizes to "", which would make any
+                # two such texts (or "" and ".") equal; compare them as written.
+                output, reference = output.strip(), reference.strip()
         hit = output == reference
         return Verdict(
             case_id=case.id,
