@@ -4,6 +4,7 @@ import httpx
 import pytest
 from typer.testing import CliRunner
 
+from evalforge import __version__
 from evalforge.cli import app
 from evalforge.judges.llm import OpenAICompatibleClient
 
@@ -738,3 +739,10 @@ def test_agreement_json_includes_disagreements_when_asked(cases_file, tmp_path):
     assert report["disagreements"] == [
         {"case_id": "q1", "judge_passed": True, "human_passed": False}
     ]
+
+
+def test_version_flag_prints_version_and_exits() -> None:
+    result = runner.invoke(app, ["--version"])
+
+    assert result.exit_code == 0
+    assert result.stdout.strip() == f"evalforge {__version__}"

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- `evalforge --version` prints the installed version, and the package exposes `evalforge.__version__` (#78).
 - `ExactMatchJudge` (and `evalforge run --judge exact_match`) no longer passes unrelated punctuation-only or empty outputs: when normalization leaves a side empty, the texts are compared as written, so `!!` vs `??` and `` vs `.` fail (#76).
 - The deterministic judges treat the Turkish dotted capital `İ` as `i` when normalising, so `İSTANBUL` matches `istanbul` instead of failing exact-match and token-F1 comparisons (#74).
 - `evalforge agreement --show-disagreements` and `agreement(..., disagreements=True)` list the cases where the judge and the human label differ, sorted by case id; the JSON report gains a `disagreements` key (`null` unless requested) (#72).
