@@ -92,7 +92,7 @@ denominator is zero, for example precision for a judge that never passes.
 ## Command line
 
 Run a deterministic judge over a JSONL dataset (one `Case` per line) and compare the
-verdicts with human labels:
+verdicts with human labels (`evalforge --version` shows the installed release):
 
 ```bash
 evalforge run cases.jsonl --judge token_f1 --threshold 0.6 -o verdicts.jsonl
