@@ -125,6 +125,9 @@ evalforge run cases.jsonl --judge llm --model gpt-4o-mini \
 
 `--max-attempts N` (default 2) sets how many times a malformed reply is retried per case before the run stops.
 
+`--workers N` (default 1) judges up to N cases at once, which speeds up LLM runs; the verdicts are
+written in input order, and a failure still keeps everything judged before the first failing case.
+
 A missing key, an HTTP error or a reply that is not a valid verdict stops the run with
 status 1 and a message naming the case.
 

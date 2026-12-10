@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 import re
 import sys
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, NoReturn
@@ -29,7 +31,7 @@ from evalforge.judges import (
     TokenF1Judge,
 )
 from evalforge.judges.llm import JudgeClient, LLMJudge, OpenAICompatibleClient
-from evalforge.models import Verdict
+from evalforge.models import Case, Verdict
 
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_API_KEY_ENV = "OPENAI_API_KEY"
@@ -172,6 +174,26 @@ def emit_verdicts(verdicts: list[Verdict], output: Path | None) -> None:
         write_verdicts(verdicts, output)
 
 
+def iter_verdicts(judge: Judge, cases: list[Case], workers: int) -> Iterator[Verdict]:
+    """Yield one verdict per case in input order, judging up to ``workers`` at once.
+
+    Stops at the first failing case in input order; cases not started by then
+    are cancelled so a failing run does not keep spending on later calls.
+    """
+    if workers <= 1:
+        for case in cases:
+            yield judge.judge(case)
+        return
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(judge.judge, case) for case in cases]
+        try:
+            for future in futures:
+                yield future.result()
+        finally:
+            for future in futures:
+                future.cancel()
+
+
 @app.command()
 def run(
     cases: Annotated[Path, typer.Argument(help="JSONL file of cases.")],
@@ -221,6 +243,13 @@ def run(
             help="Exit 1 if the share of passed cases is below this value.",
         ),
     ] = None,
+    workers: Annotated[
+        int,
+        typer.Option(
+            min=1,
+            help="Cases judged at once (default 1); output order is unchanged.",
+        ),
+    ] = 1,
 ) -> None:
     """Judge every case and write one verdict per line (stdout by default)."""
     reject_inapplicable_options(
@@ -252,8 +281,8 @@ def run(
     try:
         loaded = read_cases(cases)
         try:
-            for case in loaded:
-                verdicts.append(selected.judge(case))
+            for verdict in iter_verdicts(selected, loaded, workers):
+                verdicts.append(verdict)
         except (ValueError, RuntimeError, httpx.HTTPError) as exc:
             if not verdicts:
                 raise
