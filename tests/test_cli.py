@@ -1,4 +1,5 @@
 import json
+import time
 
 import httpx
 import pytest
@@ -746,3 +747,68 @@ def test_version_flag_prints_version_and_exits() -> None:
 
     assert result.exit_code == 0
     assert result.stdout.strip() == f"evalforge {__version__}"
+
+
+class KeyedJudgeClient:
+    """Thread-safe fake: the reply depends on the case, and the first one is slow."""
+
+    def __init__(self, bad: str | None = None) -> None:
+        self.bad = bad
+
+    def complete(self, system: str, user: str) -> str:
+        if "Balzac" not in user:
+            time.sleep(0.05)
+        if self.bad is not None and self.bad in user:
+            return "not json"
+        return '{"score": 0.0}' if "Balzac" in user else '{"score": 1.0}'
+
+
+def llm_args(cases_file):
+    return ["run", str(cases_file), "--judge", "llm", "--rubric", "r", "--model", "m"]
+
+
+def test_run_workers_keeps_input_order(cases_file, monkeypatch):
+    monkeypatch.setattr(
+        "evalforge.cli.build_llm_client", lambda *args: KeyedJudgeClient()
+    )
+    serial = runner.invoke(app, llm_args(cases_file))
+    parallel = runner.invoke(app, [*llm_args(cases_file), "--workers", "2"])
+    assert parallel.exit_code == 0, parallel.output
+    assert parallel.stdout == serial.stdout
+    ids = [json.loads(line)["case_id"] for line in parallel.stdout.splitlines()]
+    assert ids == ["q1", "q2"]
+    assert "1/2 passed (llm_judge)" in parallel.output
+
+
+def test_run_workers_keeps_verdicts_judged_before_a_failure(
+    cases_file, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(
+        "evalforge.cli.build_llm_client", lambda *args: KeyedJudgeClient(bad="Balzac")
+    )
+    out = tmp_path / "verdicts.jsonl"
+    result = runner.invoke(
+        app, [*llm_args(cases_file), "--workers", "2", "-o", str(out)]
+    )
+    assert result.exit_code == 1
+    assert "judged 1/2 cases before the failure" in result.output
+    rows = [json.loads(line) for line in out.read_text().splitlines()]
+    assert [r["case_id"] for r in rows] == ["q1"]
+
+
+def test_run_workers_works_with_deterministic_judges(cases_file):
+    result = runner.invoke(
+        app, ["run", str(cases_file), "--judge", "exact_match", "--workers", "4"]
+    )
+    assert result.exit_code == 0, result.output
+    assert [json.loads(line)["passed"] for line in result.stdout.splitlines()] == [
+        True,
+        False,
+    ]
+
+
+def test_run_rejects_zero_workers(cases_file):
+    result = runner.invoke(
+        app, ["run", str(cases_file), "--judge", "exact_match", "--workers", "0"]
+    )
+    assert result.exit_code == 2
