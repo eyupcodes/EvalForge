@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- `examples/` ships a ten-case dataset with human labels, documented in the README and covered by a test that runs `evalforge run` and `evalforge agreement` on it (#82).
 - `evalforge run --workers N` judges up to N cases concurrently (default 1, unchanged behaviour); verdicts keep the input order and a failure still keeps the cases judged before it (#80).
 - `evalforge --version` prints the installed version, and the package exposes `evalforge.__version__` (#78).
 - `ExactMatchJudge` (and `evalforge run --judge exact_match`) no longer passes unrelated punctuation-only or empty outputs: when normalization leaves a side empty, the texts are compared as written, so `!!` vs `??` and `` vs `.` fail (#76).

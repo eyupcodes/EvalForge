@@ -99,6 +99,18 @@ evalforge run cases.jsonl --judge token_f1 --threshold 0.6 -o verdicts.jsonl
 evalforge agreement verdicts.jsonl labels.jsonl
 ```
 
+To try it without writing any data, use the files in [`examples/`](examples): ten cases and
+human labels where a strict `token_f1` judge rejects short correct answers such as
+"The capital of France is Paris." against the reference "Paris":
+
+```bash
+evalforge run examples/cases.jsonl --judge token_f1 --threshold 0.3 -o verdicts.jsonl
+evalforge agreement verdicts.jsonl examples/labels.jsonl --show-disagreements
+```
+
+The judge passes 4 of 10 cases and agrees with the humans on 6 (precision 1.0, recall 0.5,
+kappa 0.29), and `--show-disagreements` lists the four correct answers it failed.
+
 `cases.jsonl` rows look like `{"id": "q1", "input": "...", "output": "...",
 "reference": "..."}`; `labels.jsonl` rows look like
 `{"case_id": "q1", "human_pass": true}`. `--judge` is one of `exact_match`,
