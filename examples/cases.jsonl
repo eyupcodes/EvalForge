@@ -1,0 +1,10 @@
+{"id": "q1", "input": "Who wrote Les Misérables?", "output": "It was written by Victor Hugo.", "reference": "Victor Hugo"}
+{"id": "q2", "input": "What is the capital of France?", "output": "The capital of France is Paris.", "reference": "Paris"}
+{"id": "q3", "input": "What is the capital of Turkey?", "output": "The capital of Turkey is Istanbul.", "reference": "Ankara"}
+{"id": "q4", "input": "Who painted the Mona Lisa?", "output": "Leonardo da Vinci painted it.", "reference": "Leonardo da Vinci"}
+{"id": "q5", "input": "What is the chemical symbol for gold?", "output": "Gold's symbol is Au.", "reference": "Au"}
+{"id": "q6", "input": "How many continents are there?", "output": "There are seven continents.", "reference": "7"}
+{"id": "q7", "input": "Who discovered penicillin?", "output": "Alexander Fleming discovered penicillin in 1928.", "reference": "Alexander Fleming"}
+{"id": "q8", "input": "What is the largest planet in our solar system?", "output": "Saturn is the largest planet.", "reference": "Jupiter"}
+{"id": "q9", "input": "What year did the Berlin Wall fall?", "output": "The Berlin Wall fell in 1989.", "reference": "1989"}
+{"id": "q10", "input": "Which language is spoken in Brazil?", "output": "People in Brazil mostly speak Portuguese.", "reference": "Portuguese"}
