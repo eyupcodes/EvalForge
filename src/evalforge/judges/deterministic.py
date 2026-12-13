@@ -140,6 +140,11 @@ class TokenF1Judge:
         reference = require_reference(case, self.name)
         predicted = normalize(case.output).split()
         gold = normalize(reference).split()
+        if not predicted and not gold:
+            # Nothing but punctuation on both sides: compare the texts as written,
+            # like ExactMatchJudge, instead of scoring identical texts 0. Blank
+            # answers stay at 0 (no overlap).
+            predicted, gold = case.output.split(), reference.split()
         common = sum((Counter(predicted) & Counter(gold)).values())
         if common == 0:
             f1 = 0.0

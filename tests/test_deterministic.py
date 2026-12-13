@@ -125,6 +125,30 @@ def test_token_f1_gives_partial_credit() -> None:
     assert verdict.passed
 
 
+@pytest.mark.parametrize(
+    ("output", "reference"), [("!!", "!!"), (" ? ", "?"), ("...", " ... ")]
+)
+def test_token_f1_matches_identical_punctuation_only_texts(
+    output: str, reference: str
+) -> None:
+    verdict = TokenF1Judge().judge(make_case(output, reference))
+
+    assert verdict.score == 1.0
+    assert verdict.passed
+
+
+@pytest.mark.parametrize(
+    ("output", "reference"), [("!!", "??"), ("", "."), ("!!", "Paris")]
+)
+def test_token_f1_still_fails_different_punctuation_only_texts(
+    output: str, reference: str
+) -> None:
+    verdict = TokenF1Judge().judge(make_case(output, reference))
+
+    assert verdict.score == 0.0
+    assert not verdict.passed
+
+
 def test_token_f1_is_zero_without_overlap() -> None:
     verdict = TokenF1Judge().judge(make_case("Berlin"))
 
