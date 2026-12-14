@@ -83,6 +83,7 @@ OPTION_JUDGES = {
     "--phrase": {JudgeName.contains_all},
     "--pattern": {JudgeName.regex},
     "--case-sensitive": {JudgeName.regex},
+    "--whole-word": {JudgeName.contains_all},
     "--rubric": {JudgeName.llm},
     "--model": {JudgeName.llm},
     "--max-attempts": {JudgeName.llm},
@@ -137,6 +138,7 @@ def build_judge(
     api_key_env: str = DEFAULT_API_KEY_ENV,
     max_attempts: int | None = None,
     case_sensitive: bool = False,
+    whole_word: bool = False,
 ) -> Judge:
     if name is JudgeName.exact_match:
         return ExactMatchJudge()
@@ -157,7 +159,9 @@ def build_judge(
     if name is JudgeName.contains_all:
         if not phrases:
             fail("--judge contains_all needs at least one --phrase")
-        return ContainsAllJudge(phrases, 1.0 if threshold is None else threshold)
+        return ContainsAllJudge(
+            phrases, 1.0 if threshold is None else threshold, whole_word=whole_word
+        )
     if pattern is None:
         fail("--judge regex needs --pattern")
     try:
@@ -218,6 +222,14 @@ def run(
             help="Match case-sensitively (regex judge; default ignores case).",
         ),
     ] = False,
+    whole_word: Annotated[
+        bool,
+        typer.Option(
+            "--whole-word",
+            help="Count a phrase only as whole words, not inside a longer word "
+            "(contains_all judge).",
+        ),
+    ] = False,
     rubric: Annotated[
         str | None, typer.Option(help="Grading rubric (llm judge).")
     ] = None,
@@ -259,6 +271,7 @@ def run(
             "--phrase": phrase,
             "--pattern": pattern is not None,
             "--case-sensitive": case_sensitive,
+            "--whole-word": whole_word,
             "--rubric": rubric is not None,
             "--model": model is not None,
             "--max-attempts": max_attempts is not None,
@@ -275,6 +288,7 @@ def run(
         api_key_env,
         max_attempts,
         case_sensitive,
+        whole_word,
     )
     check_output_path(output, cases)
     verdicts: list[Verdict] = []
