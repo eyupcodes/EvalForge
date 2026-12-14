@@ -812,3 +812,33 @@ def test_run_rejects_zero_workers(cases_file):
         app, ["run", str(cases_file), "--judge", "exact_match", "--workers", "0"]
     )
     assert result.exit_code == 2
+
+
+def test_run_contains_all_whole_word_ignores_phrases_inside_longer_words(cases_file):
+    base = ["run", str(cases_file), "--judge", "contains_all", "--phrase", "hug"]
+
+    default = runner.invoke(app, base)
+    whole = runner.invoke(app, [*base, "--whole-word"])
+
+    assert "1/2 passed (contains_all)" in default.output
+    assert "0/2 passed (contains_all)" in whole.output
+
+
+def test_run_contains_all_whole_word_matches_whole_phrase(cases_file):
+    result = runner.invoke(
+        app,
+        ["run", str(cases_file), "--judge", "contains_all"]
+        + ["--phrase", "victor hugo", "--whole-word"],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "1/2 passed (contains_all)" in result.output
+
+
+def test_whole_word_is_rejected_for_other_judges(cases_file):
+    result = runner.invoke(
+        app, ["run", str(cases_file), "--judge", "exact_match", "--whole-word"]
+    )
+
+    assert result.exit_code == 1
+    assert "--whole-word does not apply to --judge exact_match" in result.output

@@ -72,10 +72,17 @@ class ExactMatchJudge:
 
 @dataclass
 class ContainsAllJudge:
-    """Scores the share of required phrases present in the output."""
+    """Scores the share of required phrases present in the output.
+
+    By default a phrase counts when it appears anywhere in the normalized output,
+    even inside a longer word (``no`` in ``know``). That keeps Turkish suffixes
+    working (``istanbul`` in ``istanbulda``). With ``whole_word=True`` a phrase only
+    counts when it matches whole words of the normalized output.
+    """
 
     phrases: list[str]
     threshold: float = 1.0
+    whole_word: bool = False
     name: str = "contains_all"
 
     def __post_init__(self) -> None:
@@ -92,7 +99,13 @@ class ContainsAllJudge:
                 f"got {empty!r}"
             )
         output = normalize(case.output)
-        missing = [p for p in self.phrases if normalize(p) not in output]
+        if self.whole_word:
+            # normalize() leaves single spaces between words, so padding both
+            # sides turns a substring test into a whole-word test.
+            output = f" {output} "
+            missing = [p for p in self.phrases if f" {normalize(p)} " not in output]
+        else:
+            missing = [p for p in self.phrases if normalize(p) not in output]
         score = 1 - len(missing) / len(self.phrases)
         return Verdict(
             case_id=case.id,

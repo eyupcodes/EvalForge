@@ -231,3 +231,35 @@ def test_exact_match_rejects_unrelated_punctuation_only_text(
 
 def test_exact_match_accepts_identical_punctuation_only_text() -> None:
     assert ExactMatchJudge().judge(make_case("?!", "?!")).passed is True
+
+
+def test_contains_all_matches_inside_a_longer_word_by_default():
+    case = Case(id="a", input="q", output="I know")
+
+    assert ContainsAllJudge(phrases=["no"]).judge(case).passed
+
+
+def test_contains_all_whole_word_rejects_a_phrase_inside_a_longer_word():
+    case = Case(id="a", input="q", output="I know")
+
+    verdict = ContainsAllJudge(phrases=["no"], whole_word=True).judge(case)
+
+    assert not verdict.passed
+    assert verdict.reason == "missing: no"
+
+
+def test_contains_all_whole_word_matches_whole_words_and_phrases():
+    case = Case(id="a", input="q", output="No way, Victor Hugo wrote it.")
+    judge = ContainsAllJudge(phrases=["no", "victor hugo", "it"], whole_word=True)
+
+    assert judge.judge(case).passed
+
+
+def test_contains_all_whole_word_does_not_match_across_word_edges():
+    case = Case(id="a", input="q", output="Victor Hugos")
+
+    assert (
+        not ContainsAllJudge(phrases=["victor hugo"], whole_word=True)
+        .judge(case)
+        .passed
+    )
