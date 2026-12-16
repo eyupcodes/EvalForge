@@ -86,6 +86,8 @@ OPTION_JUDGES = {
     "--whole-word": {JudgeName.contains_all},
     "--rubric": {JudgeName.llm},
     "--model": {JudgeName.llm},
+    "--base-url": {JudgeName.llm},
+    "--api-key-env": {JudgeName.llm},
     "--max-attempts": {JudgeName.llm},
 }
 
@@ -235,11 +237,18 @@ def run(
     ] = None,
     model: Annotated[str | None, typer.Option(help="Judge model (llm judge).")] = None,
     base_url: Annotated[
-        str, typer.Option(help="OpenAI-compatible endpoint (llm judge).")
-    ] = DEFAULT_BASE_URL,
+        str | None,
+        typer.Option(
+            help=f"OpenAI-compatible endpoint (llm judge; default {DEFAULT_BASE_URL})."
+        ),
+    ] = None,
     api_key_env: Annotated[
-        str, typer.Option(help="Environment variable holding the API key (llm judge).")
-    ] = DEFAULT_API_KEY_ENV,
+        str | None,
+        typer.Option(
+            help="Environment variable holding the API key "
+            f"(llm judge; default {DEFAULT_API_KEY_ENV})."
+        ),
+    ] = None,
     max_attempts: Annotated[
         int | None,
         typer.Option(
@@ -274,6 +283,8 @@ def run(
             "--whole-word": whole_word,
             "--rubric": rubric is not None,
             "--model": model is not None,
+            "--base-url": base_url is not None,
+            "--api-key-env": api_key_env is not None,
             "--max-attempts": max_attempts is not None,
         },
     )
@@ -284,8 +295,8 @@ def run(
         pattern,
         rubric,
         model,
-        base_url,
-        api_key_env,
+        base_url or DEFAULT_BASE_URL,
+        api_key_env or DEFAULT_API_KEY_ENV,
         max_attempts,
         case_sensitive,
         whole_word,

@@ -151,6 +151,8 @@ def test_run_rejects_bad_judge_options(cases_file, args, message):
         (["--judge", "regex", "--pattern", "a", "--model", "m"], "--model"),
         (["--judge", "exact_match", "--case-sensitive"], "--case-sensitive"),
         (["--judge", "token_f1", "--case-sensitive"], "--case-sensitive"),
+        (["--judge", "exact_match", "--base-url", "http://x/v1"], "--base-url"),
+        (["--judge", "regex", "--pattern", "a", "--api-key-env", "K"], "--api-key-env"),
     ],
 )
 def test_run_rejects_options_the_judge_does_not_use(cases_file, args, message):
@@ -842,3 +844,14 @@ def test_whole_word_is_rejected_for_other_judges(cases_file):
 
     assert result.exit_code == 1
     assert "--whole-word does not apply to --judge exact_match" in result.output
+
+
+def test_run_llm_judge_defaults_endpoint_options(cases_file, fake_llm):
+    built = fake_llm('{"score": 1, "reason": "ok"}', '{"score": 1, "reason": "ok"}')
+    result = runner.invoke(
+        app,
+        ["run", str(cases_file), "--judge", "llm", "--rubric", "r", "--model", "m"],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert built == [("m", "https://api.openai.com/v1", "OPENAI_API_KEY")]
