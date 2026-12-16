@@ -127,7 +127,7 @@ pattern exactly as written (for example `^[A-Z]{3}-\d+$`).
 matches whole words.
 
 Options that the chosen judge does not use (for example `--threshold` with `regex`,
-or `--pattern` with `token_f1`) are rejected with status 1 instead of being ignored.
+`--pattern` with `token_f1`, or `--base-url` with anything but `llm`) are rejected with status 1 instead of being ignored.
 
 `--judge llm` runs the LLM-as-judge over the same dataset. It needs `--rubric` and
 `--model`, and talks to any OpenAI-compatible endpoint (`--base-url`, default
