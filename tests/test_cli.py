@@ -855,3 +855,51 @@ def test_run_llm_judge_defaults_endpoint_options(cases_file, fake_llm):
 
     assert result.exit_code == 0, result.output
     assert built == [("m", "https://api.openai.com/v1", "OPENAI_API_KEY")]
+
+
+def test_min_accuracy_passes_when_met(cases_file, tmp_path):
+    verdicts = make_verdicts(cases_file, tmp_path)
+    labels = write_labels(tmp_path, {"q1": True, "q2": False})
+    result = runner.invoke(
+        app, ["agreement", str(verdicts), str(labels), "--min-accuracy", "1.0"]
+    )
+    assert result.exit_code == 0, result.output
+
+
+def test_min_accuracy_fails_when_below_threshold(cases_file, tmp_path):
+    verdicts = make_verdicts(cases_file, tmp_path)
+    labels = write_labels(tmp_path, {"q1": True, "q2": True})
+    result = runner.invoke(
+        app, ["agreement", str(verdicts), str(labels), "--min-accuracy", "0.8"]
+    )
+    assert result.exit_code == 1
+    assert "accuracy: 0.500" in result.output
+    assert "below --min-accuracy 0.8" in result.output
+
+
+def test_min_accuracy_works_when_kappa_is_undefined(tmp_path):
+    verdicts = tmp_path / "v.jsonl"
+    verdicts.write_text('{"case_id": "a", "judge": "j", "score": 1, "passed": true}\n')
+    labels = write_labels(tmp_path, {"a": True})
+    result = runner.invoke(
+        app, ["agreement", str(verdicts), str(labels), "--min-accuracy", "0.9"]
+    )
+    assert result.exit_code == 0, result.output
+
+
+def test_min_accuracy_and_min_kappa_are_both_enforced(cases_file, tmp_path):
+    verdicts = make_verdicts(cases_file, tmp_path)
+    labels = write_labels(tmp_path, {"q1": True, "q2": False})
+    result = runner.invoke(
+        app,
+        [
+            "agreement",
+            str(verdicts),
+            str(labels),
+            "--min-accuracy",
+            "0.5",
+            "--min-kappa",
+            "1.0",
+        ],
+    )
+    assert result.exit_code == 0, result.output

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- `evalforge agreement --min-accuracy X` exits 1 when accuracy is below `X`, a CI gate that stays usable when kappa is undefined; it can be combined with `--min-kappa` (#90).
 - `evalforge run` rejects `--base-url` and `--api-key-env` unless `--judge llm` is selected, instead of silently ignoring them; their defaults are unchanged (#88).
 - `ContainsAllJudge(whole_word=True)` and `evalforge run --judge contains_all --whole-word` count a phrase only when it matches whole words, so `no` no longer passes on `I know`; the default substring matching is unchanged (#86).
 - `TokenF1Judge` (and `evalforge run --judge token_f1`) scores identical punctuation-only texts (`!!` vs `!!`) as 1.0 instead of 0.0, matching `ExactMatchJudge`; different punctuation-only texts and blank answers still score 0 (#84).
