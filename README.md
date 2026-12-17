@@ -158,7 +158,7 @@ status 1 if fewer than 80% of the cases passed, so a judge can gate a CI job dir
 `evalforge agreement` also takes `--json` (print the report as one JSON object, with
 `"kappa": null` when undefined, likewise `precision`, `recall` and `f1`) and `--min-kappa 0.6`, which prints the report and then
 exits with status 1 if kappa is below the threshold or undefined. Use it as a CI gate
-before trusting a judge.
+before trusting a judge. `--min-accuracy 0.9` does the same for accuracy, which stays defined when kappa is not (for example when every case has the same label); both gates can be combined.
 
 `--show-disagreements` lists the cases where the judge and the human label differ (case id, judge verdict, human label), sorted by id, so you can read the false positives and negatives directly; with `--json` they appear under `"disagreements"` (`null` when the flag is off). In Python: `agreement(verdicts, labels, disagreements=True).disagreements`.
 
