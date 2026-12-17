@@ -344,6 +344,14 @@ def agreement_command(
             help="Exit 1 if kappa is below this value or undefined.",
         ),
     ] = None,
+    min_accuracy: Annotated[
+        float | None,
+        typer.Option(
+            min=0.0,
+            max=1.0,
+            help="Exit 1 if accuracy is below this value.",
+        ),
+    ] = None,
     bootstrap: Annotated[
         int,
         typer.Option(
@@ -375,6 +383,8 @@ def agreement_command(
         typer.echo(report.model_dump_json())
     else:
         print_report(report)
+    if min_accuracy is not None and report.accuracy < min_accuracy:
+        fail(f"accuracy {report.accuracy:.3f} is below --min-accuracy {min_accuracy}")
     if min_kappa is not None:
         if report.kappa is None:
             fail(f"kappa is undefined, cannot demonstrate --min-kappa {min_kappa}")
