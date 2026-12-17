@@ -104,7 +104,7 @@ class OpenAICompatibleClient:
         body: object = None
         try:
             body = response.json()
-            content = body["choices"][0]["message"]["content"]  # type: ignore[index]
+            content = body["choices"][0]["message"]["content"]
         except (ValueError, LookupError, TypeError) as exc:
             detail = _error_message(body)
             suffix = f": {detail}" if detail else ""
