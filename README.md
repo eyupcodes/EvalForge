@@ -140,6 +140,9 @@ evalforge run cases.jsonl --judge llm --model gpt-4o-mini \
   --rubric "Is the answer factually correct?" -o verdicts.jsonl
 ```
 
+Whitespace around the key (such as the trailing newline or CRLF of a key copied from a file) is
+stripped; a key that still contains whitespace or control characters stops the run with an error naming the variable instead of being retried.
+
 `--max-attempts N` (default 2) sets how many times a malformed reply is retried per case before the run stops.
 
 `--workers N` (default 1) judges up to N cases at once, which speeds up LLM runs; the verdicts are
