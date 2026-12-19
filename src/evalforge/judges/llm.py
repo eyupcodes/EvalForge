@@ -54,9 +54,16 @@ class OpenAICompatibleClient:
     sleep: Callable[[float], None] = time.sleep
 
     def complete(self, system: str, user: str) -> str:
-        api_key = os.environ.get(self.api_key_env)
+        # Keys pasted from files often carry a trailing newline or CRLF, which is
+        # an illegal header value; strip them rather than fail on every request.
+        api_key = os.environ.get(self.api_key_env, "").strip()
         if not api_key:
             raise RuntimeError(f"set {self.api_key_env} to call {self.base_url}")
+        if any(ch.isspace() or not ch.isprintable() for ch in api_key):
+            # Retrying cannot fix this, so fail before sending anything.
+            raise RuntimeError(
+                f"{self.api_key_env} contains whitespace or control characters"
+            )
         with httpx.Client(timeout=self.timeout, transport=self.transport) as http:
             for attempt in range(self.max_retries + 1):
                 try:
