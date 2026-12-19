@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- The LLM judge client strips whitespace (such as a trailing newline or CRLF) around the API key instead of retrying three times and failing with `Illegal header value`; a key that still contains whitespace or control characters fails at once with an error naming the environment variable (#94).
 - `evalforge agreement --min-accuracy X` exits 1 when accuracy is below `X`, a CI gate that stays usable when kappa is undefined; it can be combined with `--min-kappa` (#90).
 - `evalforge run` rejects `--base-url` and `--api-key-env` unless `--judge llm` is selected, instead of silently ignoring them; their defaults are unchanged (#88).
 - `ContainsAllJudge(whole_word=True)` and `evalforge run --judge contains_all --whole-word` count a phrase only when it matches whole words, so `no` no longer passes on `I know`; the default substring matching is unchanged (#86).
