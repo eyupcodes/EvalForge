@@ -147,6 +147,57 @@ def test_openai_client_requires_api_key(monkeypatch: pytest.MonkeyPatch) -> None
         client.complete("s", "u")
 
 
+@pytest.mark.parametrize("key", ["secret\n", "secret\r\n", "  secret "])
+def test_openai_client_strips_whitespace_around_api_key(
+    monkeypatch: pytest.MonkeyPatch, key: str
+) -> None:
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers["Authorization"])
+        reply = {"choices": [{"message": {"content": '{"score": 1}'}}]}
+        return httpx.Response(200, json=reply)
+
+    monkeypatch.setenv("TEST_KEY", key)
+    client = OpenAICompatibleClient(
+        model="m", api_key_env="TEST_KEY", transport=httpx.MockTransport(handler)
+    )
+
+    client.complete("s", "u")
+
+    assert seen == ["Bearer secret"]
+
+
+@pytest.mark.parametrize("key", ["", "   ", "\n"])
+def test_openai_client_treats_blank_api_key_as_unset(
+    monkeypatch: pytest.MonkeyPatch, key: str
+) -> None:
+    monkeypatch.setenv("TEST_KEY", key)
+    client = OpenAICompatibleClient(model="m", api_key_env="TEST_KEY")
+
+    with pytest.raises(RuntimeError, match="set TEST_KEY"):
+        client.complete("s", "u")
+
+
+@pytest.mark.parametrize("key", ["sk abc", "sk\nabc", "sk\x01abc"])
+def test_openai_client_rejects_key_with_inner_whitespace_without_retrying(
+    monkeypatch: pytest.MonkeyPatch, key: str
+) -> None:
+    sleeps: list[float] = []
+    monkeypatch.setenv("TEST_KEY", key)
+    client = OpenAICompatibleClient(
+        model="m",
+        api_key_env="TEST_KEY",
+        transport=httpx.MockTransport(lambda request: httpx.Response(500)),
+        sleep=sleeps.append,
+    )
+
+    with pytest.raises(RuntimeError, match="TEST_KEY contains whitespace"):
+        client.complete("s", "u")
+
+    assert sleeps == []
+
+
 @pytest.mark.parametrize(
     "response",
     [
