@@ -60,6 +60,7 @@ class AgreementReport(BaseModel):
     precision: float | None = None
     recall: float | None = None
     f1: float | None = None
+    specificity: float | None = None
     confusion: ConfusionMatrix
     ci: ConfidenceIntervals | None = None
     disagreements: list[Disagreement] | None = None
@@ -91,6 +92,10 @@ def agreement(
     ``precision`` (share of judge passes that humans also passed), ``recall`` (share
     of human passes the judge found) and ``f1`` treat "pass" as the positive class.
     Each is ``None`` when its denominator is zero.
+
+    ``specificity`` is the share of human fails the judge also failed (``tn`` over
+    ``tn + fp``); low means a lenient judge that lets bad answers through. It is
+    ``None`` when no case was failed by the humans.
 
     With ``bootstrap=N`` (N > 0) the cases are resampled with replacement N times
     and ``ci`` holds 95% percentile intervals for accuracy and kappa. The resampling
@@ -130,6 +135,7 @@ def agreement(
     precision = _ratio(matrix.tp, matrix.tp + matrix.fp)
     recall = _ratio(matrix.tp, matrix.tp + matrix.fn)
     f1 = _ratio(2 * matrix.tp, 2 * matrix.tp + matrix.fp + matrix.fn)
+    specificity = _ratio(matrix.tn, matrix.tn + matrix.fp)
     return AgreementReport(
         n=n,
         accuracy=observed,
@@ -137,6 +143,7 @@ def agreement(
         precision=precision,
         recall=recall,
         f1=f1,
+        specificity=specificity,
         confusion=matrix,
         ci=_bootstrap(pairs, bootstrap, seed) if bootstrap else None,
         disagreements=(

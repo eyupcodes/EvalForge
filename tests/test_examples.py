@@ -46,4 +46,5 @@ def test_example_quickstart_runs_end_to_end(tmp_path):
     assert data["confusion"] == {"tp": 4, "fp": 0, "fn": 4, "tn": 2}
     assert data["precision"] == 1.0
     assert data["recall"] == 0.5
+    assert data["specificity"] == 1.0
     assert [d["case_id"] for d in data["disagreements"]] == ["q10", "q2", "q6", "q9"]

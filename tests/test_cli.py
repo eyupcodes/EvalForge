@@ -254,6 +254,7 @@ def test_agreement_prints_report(cases_file, tmp_path):
     assert "precision: 1.000" in result.output
     assert "recall:    1.000" in result.output
     assert "f1:        1.000" in result.output
+    assert "specificity: 1.000" in result.output
     assert "tp=1 fp=0 fn=0 tn=1" in result.output
 
 
@@ -538,6 +539,7 @@ def test_agreement_json_includes_precision_recall_f1(cases_file, tmp_path):
     assert result.exit_code == 0, result.output
     data = json.loads(result.stdout)
     assert (data["precision"], data["recall"], data["f1"]) == (1.0, 1.0, 1.0)
+    assert data["specificity"] == 1.0
 
 
 def test_agreement_bootstrap_prints_and_serialises_intervals(cases_file, tmp_path):
