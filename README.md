@@ -77,7 +77,7 @@ from evalforge import agreement
 
 report = agreement(verdicts, {"q1": True, "q2": False})
 report.accuracy, report.kappa, report.confusion
-report.precision, report.recall, report.f1
+report.precision, report.recall, report.f1, report.specificity
 ```
 
 `kappa` is Cohen's kappa; it is `None` when chance agreement is total (for example
@@ -88,6 +88,9 @@ cover exactly the same case ids, otherwise `ValueError` is raised.
 of judge passes that humans also passed (low means a lenient judge), recall is the share
 of human passes the judge found (low means a strict judge). Each is `None` when its
 denominator is zero, for example precision for a judge that never passes.
+
+`specificity` is the share of human fails the judge also failed (`tn / (tn + fp)`); low means
+a lenient judge that lets bad answers through. It is `None` when the humans failed no case.
 
 ## Command line
 
@@ -109,7 +112,7 @@ evalforge agreement verdicts.jsonl examples/labels.jsonl --show-disagreements
 ```
 
 The judge passes 4 of 10 cases and agrees with the humans on 6 (precision 1.0, recall 0.5,
-kappa 0.29), and `--show-disagreements` lists the four correct answers it failed.
+specificity 1.0, kappa 0.29), and `--show-disagreements` lists the four correct answers it failed.
 
 `cases.jsonl` rows look like `{"id": "q1", "input": "...", "output": "...",
 "reference": "..."}`; `labels.jsonl` rows look like
@@ -159,7 +162,7 @@ status 1; the error message says how many cases were judged, so the file is know
 status 1 if fewer than 80% of the cases passed, so a judge can gate a CI job directly.
 
 `evalforge agreement` also takes `--json` (print the report as one JSON object, with
-`"kappa": null` when undefined, likewise `precision`, `recall` and `f1`) and `--min-kappa 0.6`, which prints the report and then
+`"kappa": null` when undefined, likewise `precision`, `recall`, `f1` and `specificity`) and `--min-kappa 0.6`, which prints the report and then
 exits with status 1 if kappa is below the threshold or undefined. Use it as a CI gate
 before trusting a judge. `--min-accuracy 0.9` does the same for accuracy, which stays defined when kappa is not (for example when every case has the same label); both gates can be combined.
 
