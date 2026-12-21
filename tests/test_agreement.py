@@ -104,6 +104,29 @@ def test_precision_recall_f1_known_values() -> None:
     assert report.f1 == pytest.approx(8 / 11)
 
 
+def test_specificity_known_value() -> None:
+    # tp=1, fp=1, fn=0, tn=3 -> specificity 3/4
+    pairs = [(True, True), (True, False)] + [(False, False)] * 3
+    verdicts = [_verdict(str(i), judge) for i, (judge, _) in enumerate(pairs)]
+    labels = {str(i): human for i, (_, human) in enumerate(pairs)}
+
+    assert agreement(verdicts, labels).specificity == pytest.approx(0.75)
+
+
+def test_specificity_is_none_when_humans_never_fail() -> None:
+    report = agreement(
+        [_verdict("a", True), _verdict("b", False)], {"a": True, "b": True}
+    )
+
+    assert report.specificity is None
+
+
+def test_specificity_is_zero_when_judge_passes_every_human_fail() -> None:
+    report = agreement([_verdict("a", True)], {"a": False})
+
+    assert report.specificity == 0.0
+
+
 def test_precision_is_none_when_judge_never_passes() -> None:
     report = agreement(
         [_verdict("a", False), _verdict("b", False)], {"a": True, "b": False}

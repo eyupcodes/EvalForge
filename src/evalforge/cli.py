@@ -404,6 +404,7 @@ def print_report(report: AgreementReport) -> None:
     typer.echo(f"precision: {show(report.precision)}")
     typer.echo(f"recall:    {show(report.recall)}")
     typer.echo(f"f1:        {show(report.f1)}")
+    typer.echo(f"specificity: {show(report.specificity)}")
     typer.echo(f"tp={matrix.tp} fp={matrix.fp} fn={matrix.fn} tn={matrix.tn}")
     if report.ci is not None:
         ci = report.ci
