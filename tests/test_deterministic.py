@@ -4,10 +4,11 @@ from evalforge import Case
 from evalforge.judges import (
     ContainsAllJudge,
     ExactMatchJudge,
+    NumericMatchJudge,
     RegexJudge,
     TokenF1Judge,
 )
-from evalforge.judges.deterministic import normalize
+from evalforge.judges.deterministic import extract_numbers, normalize
 
 
 def make_case(output: str, reference: str | None = "Paris") -> Case:
@@ -263,3 +264,95 @@ def test_contains_all_whole_word_does_not_match_across_word_edges():
         .judge(case)
         .passed
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("42", [42.0]),
+        ("1,234.5 and 7", [1234.5, 7.0]),
+        ("-3 and +4", [-3.0, 4.0]),
+        ("\u22123", [-3.0]),
+        ("2024-05", [2024.0, 5.0]),
+        ("1e3 and 2.5E-1", [1000.0, 0.25]),
+        ("1,5", [1.0, 5.0]),
+        ("no digits here", []),
+        ("abc123", []),
+        ("The total is 42.", [42.0]),
+    ],
+)
+def test_extract_numbers_english_format(text: str, expected: list[float]) -> None:
+    assert extract_numbers(text) == expected
+
+
+def test_extract_numbers_decimal_comma_format() -> None:
+    text = "toplam 1.234,5 TL, oran 3,14 ve 12"
+    assert extract_numbers(text, decimal_comma=True) == [1234.5, 3.14, 12.0]
+
+
+def test_extract_numbers_ignores_numbers_too_large_for_a_float() -> None:
+    assert extract_numbers("1e999 then 5") == [5.0]
+
+
+def numeric_case(output: str, reference: str | None = "42") -> Case:
+    return Case(id="n1", input="How many?", output=output, reference=reference)
+
+
+def test_numeric_match_uses_the_last_number_of_the_output() -> None:
+    verdict = NumericMatchJudge().judge(
+        numeric_case("6 times 7: first 6, then 7, so the total is 42.")
+    )
+    assert verdict.passed and verdict.score == 1.0
+    assert verdict.judge == "numeric_match"
+    assert "42" in verdict.reason
+
+
+def test_numeric_match_ignores_grouping_and_trailing_zeros() -> None:
+    judge = NumericMatchJudge()
+    assert judge.judge(numeric_case("1,234.0", "1234")).passed
+    assert not judge.judge(numeric_case("1,235", "1234")).passed
+
+
+def test_numeric_match_absolute_tolerance() -> None:
+    judge = NumericMatchJudge(tolerance=0.01)
+    assert judge.judge(numeric_case("3.141", "3.14")).passed
+    assert not judge.judge(numeric_case("3.2", "3.14")).passed
+
+
+def test_numeric_match_relative_tolerance() -> None:
+    judge = NumericMatchJudge(rel_tolerance=0.05)
+    assert judge.judge(numeric_case("1040", "1000")).passed
+    assert not judge.judge(numeric_case("1060", "1000")).passed
+    assert judge.judge(numeric_case("-1040", "-1000")).passed
+
+
+def test_numeric_match_larger_of_both_tolerances_applies() -> None:
+    judge = NumericMatchJudge(tolerance=100, rel_tolerance=0.001)
+    assert judge.judge(numeric_case("1090", "1000")).passed
+
+
+def test_numeric_match_turkish_format() -> None:
+    judge = NumericMatchJudge(decimal_comma=True)
+    assert judge.judge(numeric_case("Toplam 1.234,5 TL", "1234,5")).passed
+    assert not judge.judge(numeric_case("Toplam 1.234,5 TL", "1234")).passed
+
+
+def test_numeric_match_fails_when_the_output_has_no_number() -> None:
+    verdict = NumericMatchJudge().judge(numeric_case("forty-two"))
+    assert not verdict.passed and verdict.score == 0.0
+    assert verdict.reason == "no number in output"
+
+
+def test_numeric_match_needs_a_numeric_reference() -> None:
+    with pytest.raises(ValueError, match="number in the reference.*'n1'"):
+        NumericMatchJudge().judge(numeric_case("42", "forty-two"))
+    with pytest.raises(ValueError, match="needs a reference"):
+        NumericMatchJudge().judge(numeric_case("42", None))
+
+
+@pytest.mark.parametrize("bad", [-0.1, float("nan"), float("inf")])
+def test_numeric_match_rejects_invalid_tolerances(bad: float) -> None:
+    with pytest.raises(ValueError, match="tolerance"):
+        NumericMatchJudge(tolerance=bad)
+    with pytest.raises(ValueError, match="rel_tolerance"):
+        NumericMatchJudge(rel_tolerance=bad)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 import string
 import unicodedata
@@ -171,4 +172,87 @@ class TokenF1Judge:
             score=round(f1, 4),
             passed=f1 >= self.threshold,
             reason=f"token F1 {f1:.2f} (threshold {self.threshold})",
+        )
+
+
+_EXPONENT = r"(?:[eE][-+]?\d+)?"
+_NUMBER_EN = re.compile(
+    rf"(?<!\w)[-\u2212+]?(?:\d{{1,3}}(?:,\d{{3}})+(?:\.\d+)?|\d+(?:\.\d+)?){_EXPONENT}"
+)
+_NUMBER_TR = re.compile(
+    rf"(?<!\w)[-\u2212+]?(?:\d{{1,3}}(?:\.\d{{3}})+(?:,\d+)?|\d+(?:,\d+)?){_EXPONENT}"
+)
+
+
+def extract_numbers(text: str, *, decimal_comma: bool = False) -> list[float]:
+    """Return the numbers in ``text`` in reading order.
+
+    ``1,234.5`` is read as 1234.5, or ``1.234,5`` when ``decimal_comma`` is set
+    (Turkish and most European formats). A leading ``-`` or ``+`` is a sign only
+    when it does not follow a letter or digit, so ``2024-05`` is 2024 and 5.
+    """
+    pattern = _NUMBER_TR if decimal_comma else _NUMBER_EN
+    numbers: list[float] = []
+    for token in pattern.findall(text):
+        token = token.replace("\u2212", "-")
+        if decimal_comma:
+            token = token.replace(".", "").replace(",", ".")
+        else:
+            token = token.replace(",", "")
+        value = float(token)
+        if math.isfinite(value):
+            numbers.append(value)
+    return numbers
+
+
+def _check_tolerance(name: str, value: float) -> None:
+    if not (math.isfinite(value) and value >= 0):
+        raise ValueError(f"{name} must be a finite number >= 0, got {value!r}")
+
+
+@dataclass
+class NumericMatchJudge:
+    """Passes when the last number in the output equals the reference number.
+
+    The last number is the final answer of a reasoning trace ("... so the total
+    is 42."). Two numbers match when they differ by at most ``tolerance`` or by
+    at most ``rel_tolerance`` times the reference, whichever is larger.
+    """
+
+    tolerance: float = 0.0
+    rel_tolerance: float = 0.0
+    decimal_comma: bool = False
+    name: str = "numeric_match"
+
+    def __post_init__(self) -> None:
+        _check_tolerance("tolerance", self.tolerance)
+        _check_tolerance("rel_tolerance", self.rel_tolerance)
+
+    def judge(self, case: Case) -> Verdict:
+        reference = require_reference(case, self.name)
+        expected = extract_numbers(reference, decimal_comma=self.decimal_comma)
+        if not expected:
+            raise ValueError(
+                f"{self.name} needs a number in the reference (case {case.id!r})"
+            )
+        target = expected[-1]
+        found = extract_numbers(case.output, decimal_comma=self.decimal_comma)
+        if not found:
+            return Verdict(
+                case_id=case.id,
+                judge=self.name,
+                score=0.0,
+                passed=False,
+                reason="no number in output",
+            )
+        value = found[-1]
+        allowed = max(self.tolerance, self.rel_tolerance * abs(target))
+        hit = abs(value - target) <= allowed
+        return Verdict(
+            case_id=case.id,
+            judge=self.name,
+            score=1.0 if hit else 0.0,
+            passed=hit,
+            reason=f"output {value:g} {'matches' if hit else 'differs from'} "
+            f"reference {target:g}",
         )
