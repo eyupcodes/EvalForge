@@ -905,3 +905,89 @@ def test_min_accuracy_and_min_kappa_are_both_enforced(cases_file, tmp_path):
         ],
     )
     assert result.exit_code == 0, result.output
+
+
+def write_numeric_cases(tmp_path, rows):
+    path = tmp_path / "numeric.jsonl"
+    path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    return path
+
+
+NUMERIC_CASES = [
+    {"id": "n1", "input": "6*7?", "output": "So the total is 42.", "reference": "42"},
+    {"id": "n2", "input": "pi?", "output": "About 3.141", "reference": "3.14"},
+    {"id": "n3", "input": "sum?", "output": "no idea", "reference": "10"},
+]
+
+
+def test_run_numeric_match_exact_by_default(tmp_path):
+    path = write_numeric_cases(tmp_path, NUMERIC_CASES)
+    result = runner.invoke(app, ["run", str(path), "--judge", "numeric_match"])
+
+    assert result.exit_code == 0, result.output
+    rows = [json.loads(line) for line in result.stdout.splitlines()]
+    assert [r["passed"] for r in rows] == [True, False, False]
+    assert "1/3 passed (numeric_match)" in result.output
+
+
+def test_run_numeric_match_tolerance_options(tmp_path):
+    path = write_numeric_cases(tmp_path, NUMERIC_CASES)
+    absolute = runner.invoke(
+        app, ["run", str(path), "--judge", "numeric_match", "--tolerance", "0.01"]
+    )
+    relative = runner.invoke(
+        app, ["run", str(path), "--judge", "numeric_match", "--rel-tolerance", "0.01"]
+    )
+
+    assert "2/3 passed" in absolute.output
+    assert "2/3 passed" in relative.output
+
+
+def test_run_numeric_match_decimal_comma(tmp_path):
+    rows = [
+        {
+            "id": "t1",
+            "input": "?",
+            "output": "Toplam 1.234,5 TL",
+            "reference": "1234,5",
+        },
+        {"id": "t2", "input": "?", "output": "Toplam 1.234,5 TL", "reference": "1234"},
+    ]
+    path = write_numeric_cases(tmp_path, rows)
+    turkish = runner.invoke(
+        app, ["run", str(path), "--judge", "numeric_match", "--decimal-comma"]
+    )
+
+    assert "1/2 passed (numeric_match)" in turkish.output
+
+
+def test_run_numeric_match_reports_a_reference_without_a_number(tmp_path):
+    path = write_numeric_cases(
+        tmp_path, [{"id": "x", "input": "?", "output": "42", "reference": "answer"}]
+    )
+    result = runner.invoke(app, ["run", str(path), "--judge", "numeric_match"])
+
+    assert result.exit_code == 1
+    assert "needs a number in the reference (case 'x')" in result.output
+
+
+@pytest.mark.parametrize(
+    "option", [["--tolerance", "0.1"], ["--rel-tolerance", "0.1"], ["--decimal-comma"]]
+)
+def test_numeric_options_are_rejected_for_other_judges(cases_file, option):
+    result = runner.invoke(
+        app, ["run", str(cases_file), "--judge", "exact_match", *option]
+    )
+
+    assert result.exit_code == 1
+    assert f"{option[0]} does not apply to --judge exact_match" in result.output
+
+
+def test_run_numeric_match_rejects_an_infinite_tolerance(tmp_path):
+    path = write_numeric_cases(tmp_path, NUMERIC_CASES)
+    result = runner.invoke(
+        app, ["run", str(path), "--judge", "numeric_match", "--tolerance", "inf"]
+    )
+
+    assert result.exit_code == 1
+    assert "tolerance must be a finite number" in result.output

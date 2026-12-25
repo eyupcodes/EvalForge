@@ -27,6 +27,7 @@ from evalforge.judges import (
     ContainsAllJudge,
     ExactMatchJudge,
     Judge,
+    NumericMatchJudge,
     RegexJudge,
     TokenF1Judge,
 )
@@ -69,6 +70,7 @@ class JudgeName(StrEnum):
     contains_all = "contains_all"
     regex = "regex"
     token_f1 = "token_f1"
+    numeric_match = "numeric_match"
     llm = "llm"
 
 
@@ -84,6 +86,9 @@ OPTION_JUDGES = {
     "--pattern": {JudgeName.regex},
     "--case-sensitive": {JudgeName.regex},
     "--whole-word": {JudgeName.contains_all},
+    "--tolerance": {JudgeName.numeric_match},
+    "--rel-tolerance": {JudgeName.numeric_match},
+    "--decimal-comma": {JudgeName.numeric_match},
     "--rubric": {JudgeName.llm},
     "--model": {JudgeName.llm},
     "--base-url": {JudgeName.llm},
@@ -141,9 +146,21 @@ def build_judge(
     max_attempts: int | None = None,
     case_sensitive: bool = False,
     whole_word: bool = False,
+    tolerance: float | None = None,
+    rel_tolerance: float | None = None,
+    decimal_comma: bool = False,
 ) -> Judge:
     if name is JudgeName.exact_match:
         return ExactMatchJudge()
+    if name is JudgeName.numeric_match:
+        try:
+            return NumericMatchJudge(
+                tolerance=tolerance or 0.0,
+                rel_tolerance=rel_tolerance or 0.0,
+                decimal_comma=decimal_comma,
+            )
+        except ValueError as exc:
+            fail(str(exc))
     if name is JudgeName.llm:
         if not rubric:
             fail("--judge llm needs --rubric")
@@ -232,6 +249,28 @@ def run(
             "(contains_all judge).",
         ),
     ] = False,
+    tolerance: Annotated[
+        float | None,
+        typer.Option(
+            min=0.0,
+            help="Allowed absolute difference (numeric_match judge; default 0).",
+        ),
+    ] = None,
+    rel_tolerance: Annotated[
+        float | None,
+        typer.Option(
+            min=0.0,
+            help="Allowed difference as a share of the reference "
+            "(numeric_match judge; default 0).",
+        ),
+    ] = None,
+    decimal_comma: Annotated[
+        bool,
+        typer.Option(
+            "--decimal-comma",
+            help="Read 1.234,5 as 1234.5 (numeric_match judge).",
+        ),
+    ] = False,
     rubric: Annotated[
         str | None, typer.Option(help="Grading rubric (llm judge).")
     ] = None,
@@ -281,6 +320,9 @@ def run(
             "--pattern": pattern is not None,
             "--case-sensitive": case_sensitive,
             "--whole-word": whole_word,
+            "--tolerance": tolerance is not None,
+            "--rel-tolerance": rel_tolerance is not None,
+            "--decimal-comma": decimal_comma,
             "--rubric": rubric is not None,
             "--model": model is not None,
             "--base-url": base_url is not None,
@@ -300,6 +342,9 @@ def run(
         max_attempts,
         case_sensitive,
         whole_word,
+        tolerance,
+        rel_tolerance,
+        decimal_comma,
     )
     check_output_path(output, cases)
     verdicts: list[Verdict] = []
