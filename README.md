@@ -12,7 +12,7 @@ can be compared against human labels before you rely on them.
 Early development: the first milestone is implemented, and the API may still change
 before a stable release. Available today:
 
-- Deterministic judges: exact match, contains-all, regex, token F1
+- Deterministic judges: exact match, contains-all, regex, token F1, numeric match
 - LLM-as-judge with a strict JSON verdict contract and any OpenAI-compatible endpoint
 - Judge reliability: agreement with human labels (Cohen's kappa, accuracy)
 - `evalforge` CLI over JSONL datasets (`run`, `agreement`)
@@ -117,7 +117,7 @@ specificity 1.0, kappa 0.29), and `--show-disagreements` lists the four correct 
 `cases.jsonl` rows look like `{"id": "q1", "input": "...", "output": "...",
 "reference": "..."}`; `labels.jsonl` rows look like
 `{"case_id": "q1", "human_pass": true}`. `--judge` is one of `exact_match`,
-`contains_all` (repeat `--phrase`), `regex` (`--pattern`) or `token_f1`. Without
+`contains_all` (repeat `--phrase`), `regex` (`--pattern`), `token_f1` or `numeric_match`. Without
 `-o`, verdicts go to stdout. Malformed input exits with status 1 and a message naming
 the file and line.
 
@@ -128,6 +128,15 @@ pattern exactly as written (for example `^[A-Z]{3}-\d+$`).
 `know` (and `istanbul` matches the Turkish `İstanbul'da`). Add `--whole-word`
 (`ContainsAllJudge(..., whole_word=True)` in Python) to count a phrase only when it
 matches whole words.
+
+`numeric_match` compares the last number in the output (the final answer of a reasoning
+trace) with the number in the reference, so `1,234.0` matches `1234` and "so the total is
+42." matches `42`. By default the numbers must be equal; `--tolerance 0.01` allows an absolute
+difference and `--rel-tolerance 0.05` a share of the reference (the larger allowance wins).
+`--decimal-comma` reads Turkish and European formats (`1.234,5` is 1234.5). A reference
+without a number stops the run with an error naming the case; an output without a number
+fails with the reason `no number in output`. In Python:
+`NumericMatchJudge(tolerance=0.01, rel_tolerance=0.0, decimal_comma=False)`.
 
 Options that the chosen judge does not use (for example `--threshold` with `regex`,
 `--pattern` with `token_f1`, or `--base-url` with anything but `llm`) are rejected with status 1 instead of being ignored.
