@@ -45,6 +45,10 @@ ContainsAllJudge(phrases=["Victor Hugo"]).judge(case).passed  # True
 | `RegexJudge` | pattern found in output | no |
 | `TokenF1Judge` | SQuAD-style token F1 ≥ threshold | yes |
 
+Deterministic judges normalize text before comparing: Unicode form, case and punctuation
+are ignored, except that a `.` between digits is kept, so `3.14` never matches `314`.
+For numeric answers prefer `NumericMatchJudge`.
+
 Judges that need a reference raise instead of scoring a case without one, so a missing
 label can never turn into a silent zero.
 

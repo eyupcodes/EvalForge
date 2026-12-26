@@ -209,6 +209,34 @@ def test_threshold_edges_are_accepted(edge: float) -> None:
     assert ContainsAllJudge(["x"], threshold=edge).threshold == edge
 
 
+def test_normalize_keeps_a_decimal_point_between_digits() -> None:
+    assert normalize("3.14") == "3.14"
+    assert normalize("v1.2.3") == "v1.2.3"
+    assert normalize("\uff13\uff0e\uff11\uff14") == "3.14"
+
+
+def test_normalize_still_drops_other_punctuation_next_to_digits() -> None:
+    assert normalize("1,000") == "1000"
+    assert normalize("It costs 5.") == "it costs 5"
+    assert normalize(".5") == "5"
+    assert normalize("a.b") == "ab"
+
+
+@pytest.mark.parametrize(("output", "reference"), [("314", "3.14"), ("15", "1.5")])
+def test_exact_match_distinguishes_a_decimal_point(output: str, reference: str) -> None:
+    case = make_case(output, reference)
+    assert not ExactMatchJudge().judge(case).passed
+    assert not TokenF1Judge().judge(case).passed
+
+
+def test_exact_match_accepts_equal_decimals_with_surrounding_punctuation() -> None:
+    assert (
+        ExactMatchJudge()
+        .judge(make_case("The answer is 3.14.", "the answer is 3.14"))
+        .passed
+    )
+
+
 def test_normalize_folds_the_turkish_dotted_capital_i() -> None:
     assert normalize("İSTANBUL") == normalize("istanbul") == "istanbul"
 
