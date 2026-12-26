@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Text normalization keeps a `.` between two digits, so `ExactMatchJudge` and `TokenF1Judge` no longer pass `314` against `3.14` or `v12` against `v1.2`; other punctuation is still ignored (#100).
 - `NumericMatchJudge` and `evalforge run --judge numeric_match` compare the last number of the output with the reference number, with `--tolerance`, `--rel-tolerance` and `--decimal-comma` (`1.234,5`), so numeric answers such as `1,234.0` vs `1234` or a reasoning trace ending in `42.` are no longer scored by text overlap (#98).
 - Agreement reports include `specificity` (the share of human-failed cases the judge also failed, `None` when the humans failed none), in the Python API, the `evalforge agreement` text output and `--json`, so a lenient judge that lets bad answers through shows up in one number (#96).
 - The LLM judge client strips whitespace (such as a trailing newline or CRLF) around the API key instead of retrying three times and failing with `Illegal header value`; a key that still contains whitespace or control characters fails at once with an error naming the environment variable (#94).
