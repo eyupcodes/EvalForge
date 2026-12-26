@@ -13,6 +13,9 @@ from evalforge.judges.base import require_reference
 from evalforge.models import Case, Verdict
 
 _PUNCT = str.maketrans("", "", string.punctuation)
+_DECIMAL_POINT = re.compile(r"(?<=\d)\.(?=\d)")
+# A private-use character stands in for a decimal point while punctuation is stripped.
+_POINT_MARK = "\ue000"
 
 
 def check_threshold(threshold: float) -> None:
@@ -30,6 +33,8 @@ def normalize(text: str) -> str:
 
     NFKC makes composed and decomposed accents (and compatibility forms such as
     ligatures or full-width digits) equal; case folding maps ``\u00df`` to ``ss``.
+    A ``.`` between two digits is kept (``3.14``, ``v1.2``), so it never collides
+    with ``314`` or ``v12``.
     """
     folded = unicodedata.normalize(
         "NFKC", unicodedata.normalize("NFKC", text).casefold()
@@ -37,9 +42,10 @@ def normalize(text: str) -> str:
     # casefold() turns the Turkish dotted capital "İ" into "i" + U+0307; drop the
     # stray dot so "İSTANBUL" equals "istanbul".
     folded = folded.replace("i\u0307", "i")
-    stripped = folded.translate(_PUNCT)
+    marked = _DECIMAL_POINT.sub(_POINT_MARK, folded)
+    stripped = marked.translate(_PUNCT)
     kept = (ch for ch in stripped if not unicodedata.category(ch).startswith("P"))
-    return " ".join("".join(kept).split())
+    return " ".join("".join(kept).split()).replace(_POINT_MARK, ".")
 
 
 @dataclass
