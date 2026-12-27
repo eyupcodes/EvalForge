@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Numbers after an ellipsis are no longer read as fractions: `wait...10` is 10 and `1...2` is 1 and 2, not 0.1 and 0.2; a number that starts at the decimal mark still needs a non-word, non-mark character before it (#104).
 - `NumericMatchJudge` and `extract_numbers` read a number that starts at the decimal mark (`.5`, `-.5`, and `,5` with `--decimal-comma`) as a fraction, instead of dropping the point and sign and reading `5` (#102).
 - Text normalization keeps a `.` between two digits, so `ExactMatchJudge` and `TokenF1Judge` no longer pass `314` against `3.14` or `v12` against `v1.2`; other punctuation is still ignored (#100).
 - `NumericMatchJudge` and `evalforge run --judge numeric_match` compare the last number of the output with the reference number, with `--tolerance`, `--rel-tolerance` and `--decimal-comma` (`1.234,5`), so numeric answers such as `1,234.0` vs `1234` or a reasoning trace ending in `42.` are no longer scored by text overlap (#98).

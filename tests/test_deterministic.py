@@ -310,6 +310,8 @@ def test_contains_all_whole_word_does_not_match_across_word_edges():
         (".5", [0.5]),
         ("-.5 and 0.5", [-0.5, 0.5]),
         ("p = +.25.", [0.25]),
+        ("wait...10 s", [10.0]),
+        ("1...2", [1.0, 2.0]),
     ],
 )
 def test_extract_numbers_english_format(text: str, expected: list[float]) -> None:
@@ -323,6 +325,7 @@ def test_extract_numbers_decimal_comma_format() -> None:
 
 def test_extract_numbers_decimal_comma_keeps_a_leading_comma_fraction() -> None:
     assert extract_numbers("-,5 and 1.234,5", decimal_comma=True) == [-0.5, 1234.5]
+    assert extract_numbers(",,5", decimal_comma=True) == [5.0]
 
 
 def test_numeric_match_reads_a_leading_point_fraction() -> None:
