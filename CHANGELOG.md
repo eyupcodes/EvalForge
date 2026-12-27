@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- `NumericMatchJudge` and `extract_numbers` read a number that starts at the decimal mark (`.5`, `-.5`, and `,5` with `--decimal-comma`) as a fraction, instead of dropping the point and sign and reading `5` (#102).
 - Text normalization keeps a `.` between two digits, so `ExactMatchJudge` and `TokenF1Judge` no longer pass `314` against `3.14` or `v12` against `v1.2`; other punctuation is still ignored (#100).
 - `NumericMatchJudge` and `evalforge run --judge numeric_match` compare the last number of the output with the reference number, with `--tolerance`, `--rel-tolerance` and `--decimal-comma` (`1.234,5`), so numeric answers such as `1,234.0` vs `1234` or a reasoning trace ending in `42.` are no longer scored by text overlap (#98).
 - Agreement reports include `specificity` (the share of human-failed cases the judge also failed, `None` when the humans failed none), in the Python API, the `evalforge agreement` text output and `--json`, so a lenient judge that lets bad answers through shows up in one number (#96).
