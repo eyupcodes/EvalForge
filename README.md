@@ -137,7 +137,7 @@ matches whole words.
 trace) with the number in the reference, so `1,234.0` matches `1234` and "so the total is
 42." matches `42`. By default the numbers must be equal; `--tolerance 0.01` allows an absolute
 difference and `--rel-tolerance 0.05` a share of the reference (the larger allowance wins).
-`--decimal-comma` reads Turkish and European formats (`1.234,5` is 1234.5). A reference
+`--decimal-comma` reads Turkish and European formats (`1.234,5` is 1234.5). A number may start at the decimal mark (`.5` is 0.5). A reference
 without a number stops the run with an error naming the case; an output without a number
 fails with the reason `no number in output`. In Python:
 `NumericMatchJudge(tolerance=0.01, rel_tolerance=0.0, decimal_comma=False)`.
