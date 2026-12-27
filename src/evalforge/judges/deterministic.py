@@ -183,10 +183,10 @@ class TokenF1Judge:
 
 _EXPONENT = r"(?:[eE][-+]?\d+)?"
 _NUMBER_EN = re.compile(
-    rf"(?<!\w)[-\u2212+]?(?:\d{{1,3}}(?:,\d{{3}})+(?:\.\d+)?|\d+(?:\.\d+)?){_EXPONENT}"
+    rf"(?<!\w)[-\u2212+]?(?:\d{{1,3}}(?:,\d{{3}})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+){_EXPONENT}"
 )
 _NUMBER_TR = re.compile(
-    rf"(?<!\w)[-\u2212+]?(?:\d{{1,3}}(?:\.\d{{3}})+(?:,\d+)?|\d+(?:,\d+)?){_EXPONENT}"
+    rf"(?<!\w)[-\u2212+]?(?:\d{{1,3}}(?:\.\d{{3}})+(?:,\d+)?|\d+(?:,\d+)?|,\d+){_EXPONENT}"
 )
 
 
@@ -195,7 +195,8 @@ def extract_numbers(text: str, *, decimal_comma: bool = False) -> list[float]:
 
     ``1,234.5`` is read as 1234.5, or ``1.234,5`` when ``decimal_comma`` is set
     (Turkish and most European formats). A leading ``-`` or ``+`` is a sign only
-    when it does not follow a letter or digit, so ``2024-05`` is 2024 and 5.
+    when it does not follow a letter or digit, so ``2024-05`` is 2024 and 5. A number
+    may start at the decimal mark: ``.5`` is 0.5 (``,5`` with ``decimal_comma``).
     """
     pattern = _NUMBER_TR if decimal_comma else _NUMBER_EN
     numbers: list[float] = []
