@@ -8,6 +8,7 @@ import string
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
+from decimal import Decimal
 
 from evalforge.judges.base import require_reference
 from evalforge.models import Case, Verdict
@@ -198,18 +199,30 @@ def extract_numbers(text: str, *, decimal_comma: bool = False) -> list[float]:
     when it does not follow a letter or digit, so ``2024-05`` is 2024 and 5. A number
     may start at the decimal mark: ``.5`` is 0.5 (``,5`` with ``decimal_comma``).
     """
+    return [float(value) for value in _extract_decimals(text, decimal_comma)]
+
+
+def _extract_decimals(text: str, decimal_comma: bool) -> list[Decimal]:
+    """Like ``extract_numbers`` but exact, so large integers stay distinct."""
     pattern = _NUMBER_TR if decimal_comma else _NUMBER_EN
-    numbers: list[float] = []
+    numbers: list[Decimal] = []
     for token in pattern.findall(text):
         token = token.replace("\u2212", "-")
         if decimal_comma:
             token = token.replace(".", "").replace(",", ".")
         else:
             token = token.replace(",", "")
-        value = float(token)
-        if math.isfinite(value):
+        value = Decimal(token)
+        if math.isfinite(float(value)):
             numbers.append(value)
     return numbers
+
+
+def _show(value: Decimal) -> str:
+    """Whole numbers in full (``12345678901234567890``), others like ``%g``."""
+    if value == value.to_integral_value():
+        return str(int(value))
+    return f"{float(value):g}"
 
 
 def _check_tolerance(name: str, value: float) -> None:
@@ -237,13 +250,13 @@ class NumericMatchJudge:
 
     def judge(self, case: Case) -> Verdict:
         reference = require_reference(case, self.name)
-        expected = extract_numbers(reference, decimal_comma=self.decimal_comma)
+        expected = _extract_decimals(reference, self.decimal_comma)
         if not expected:
             raise ValueError(
                 f"{self.name} needs a number in the reference (case {case.id!r})"
             )
         target = expected[-1]
-        found = extract_numbers(case.output, decimal_comma=self.decimal_comma)
+        found = _extract_decimals(case.output, self.decimal_comma)
         if not found:
             return Verdict(
                 case_id=case.id,
@@ -253,13 +266,15 @@ class NumericMatchJudge:
                 reason="no number in output",
             )
         value = found[-1]
-        allowed = max(self.tolerance, self.rel_tolerance * abs(target))
+        allowed = max(
+            Decimal(self.tolerance), Decimal(self.rel_tolerance) * abs(target)
+        )
         hit = abs(value - target) <= allowed
         return Verdict(
             case_id=case.id,
             judge=self.name,
             score=1.0 if hit else 0.0,
             passed=hit,
-            reason=f"output {value:g} {'matches' if hit else 'differs from'} "
-            f"reference {target:g}",
+            reason=f"output {_show(value)} {'matches' if hit else 'differs from'} "
+            f"reference {_show(target)}",
         )
