@@ -402,3 +402,43 @@ def test_numeric_match_rejects_invalid_tolerances(bad: float) -> None:
         NumericMatchJudge(tolerance=bad)
     with pytest.raises(ValueError, match="rel_tolerance"):
         NumericMatchJudge(rel_tolerance=bad)
+
+
+@pytest.mark.parametrize(
+    ("output", "reference"),
+    [
+        ("12345678901234567891", "12345678901234567890"),
+        ("9007199254740993", "9007199254740992"),
+    ],
+)
+def test_numeric_match_keeps_large_integers_distinct(
+    output: str, reference: str
+) -> None:
+    verdict = NumericMatchJudge().judge(
+        Case(id="1", input="q", output=output, reference=reference)
+    )
+
+    assert not verdict.passed
+    assert output in verdict.reason and reference in verdict.reason
+
+
+def test_numeric_match_accepts_the_same_large_integer_and_a_tolerance() -> None:
+    same = Case(
+        id="1",
+        input="q",
+        output="id 12345678901234567890",
+        reference="12,345,678,901,234,567,890",
+    )
+    near = Case(
+        id="2",
+        input="q",
+        output="12345678901234567891",
+        reference="12345678901234567890",
+    )
+
+    assert NumericMatchJudge().judge(same).passed
+    assert NumericMatchJudge(tolerance=1).judge(near).passed
+
+
+def test_extract_numbers_still_returns_floats() -> None:
+    assert extract_numbers("12345678901234567891") == [1.2345678901234567e19]
