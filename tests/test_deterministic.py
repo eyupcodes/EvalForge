@@ -246,6 +246,21 @@ def test_exact_match_ignores_the_turkish_dotted_capital_i() -> None:
     assert ExactMatchJudge().judge(case).passed
 
 
+def test_normalize_folds_the_turkish_dotless_i() -> None:
+    assert normalize("ISPARTA") == normalize("ısparta") == "isparta"
+
+
+def test_exact_match_and_token_f1_ignore_the_turkish_dotless_i() -> None:
+    case = Case(id="c", input="q", output="ISPARTA gülü", reference="ısparta gülü")
+    assert ExactMatchJudge().judge(case).passed
+    assert TokenF1Judge().judge(case).score == 1.0
+
+
+def test_contains_all_finds_a_phrase_written_with_the_dotless_i() -> None:
+    case = Case(id="c", input="q", output="Isparta is known for roses")
+    assert ContainsAllJudge(phrases=["ısparta"]).judge(case).passed
+
+
 @pytest.mark.parametrize(
     ("output", "reference"),
     [("!!", "??"), ("", "."), (".", ""), ("...", "Paris")],

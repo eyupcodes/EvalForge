@@ -33,7 +33,9 @@ def normalize(text: str) -> str:
     """Apply NFKC and case folding, drop punctuation and collapse whitespace.
 
     NFKC makes composed and decomposed accents (and compatibility forms such as
-    ligatures or full-width digits) equal; case folding maps ``\u00df`` to ``ss``.
+    ligatures or full-width digits) equal; case folding maps ``\u00df`` to ``ss``
+    and the Turkish ``\u0130``/``\u0131`` to ``i``, so words that differ only in
+    ``\u0131`` versus ``i`` are no longer told apart.
     A ``.`` between two digits is kept (``3.14``, ``v1.2``), so it never collides
     with ``314`` or ``v12``.
     """
@@ -41,8 +43,9 @@ def normalize(text: str) -> str:
         "NFKC", unicodedata.normalize("NFKC", text).casefold()
     )
     # casefold() turns the Turkish dotted capital "İ" into "i" + U+0307; drop the
-    # stray dot so "İSTANBUL" equals "istanbul".
-    folded = folded.replace("i\u0307", "i")
+    # stray dot so "İSTANBUL" equals "istanbul". The dotless "ı" (Turkish
+    # lowercase of "I") is folded to "i" too, so "ısparta" equals "ISPARTA".
+    folded = folded.replace("i\u0307", "i").replace("\u0131", "i")
     marked = _DECIMAL_POINT.sub(_POINT_MARK, folded)
     stripped = marked.translate(_PUNCT)
     kept = (ch for ch in stripped if not unicodedata.category(ch).startswith("P"))
