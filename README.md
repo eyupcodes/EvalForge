@@ -129,7 +129,8 @@ The `regex` judge ignores case by default; add `--case-sensitive` to match the
 pattern exactly as written (for example `^[A-Z]{3}-\d+$`).
 
 `contains_all` finds a phrase anywhere in the normalized output, so `no` also matches
-`know` (and `istanbul` matches the Turkish `İstanbul'da`). Add `--whole-word`
+`know` (and `istanbul` matches the Turkish `İstanbul'da`, `isparta` matches `ISPARTA` and
+`ısparta`: the dotless `ı` is read as `i`). Add `--whole-word`
 (`ContainsAllJudge(..., whole_word=True)` in Python) to count a phrase only when it
 matches whole words.
 
