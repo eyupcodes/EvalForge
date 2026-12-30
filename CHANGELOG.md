@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Text normalization folds the Turkish dotless `ı` to `i`, so `ısparta` matches `ISPARTA` in `ExactMatchJudge`, `TokenF1Judge` and `ContainsAllJudge`; words that differ only in `ı` versus `i` are no longer told apart (#108).
 - `NumericMatchJudge` compares numbers exactly instead of as floats, so integers above 2**53 such as `12345678901234567891` and `12345678901234567890` no longer match with the default tolerance of 0, and the verdict reason prints whole numbers in full instead of `1.23457e+19` (#106).
 - Numbers after an ellipsis are no longer read as fractions: `wait...10` is 10 and `1...2` is 1 and 2, not 0.1 and 0.2; a number that starts at the decimal mark still needs a non-word, non-mark character before it (#104).
 - `NumericMatchJudge` and `extract_numbers` read a number that starts at the decimal mark (`.5`, `-.5`, and `,5` with `--decimal-comma`) as a fraction, instead of dropping the point and sign and reading `5` (#102).
