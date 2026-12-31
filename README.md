@@ -44,6 +44,7 @@ ContainsAllJudge(phrases=["Victor Hugo"]).judge(case).passed  # True
 | `ContainsAllJudge` | share of required phrases ≥ threshold | no |
 | `RegexJudge` | pattern found in output | no |
 | `TokenF1Judge` | SQuAD-style token F1 ≥ threshold | yes |
+| `NumericMatchJudge` | last number in output equals the reference number (optional tolerance) | yes |
 
 Deterministic judges normalize text before comparing: Unicode form, case and punctuation
 are ignored, except that a `.` between digits is kept, so `3.14` never matches `314`.
@@ -99,7 +100,7 @@ a lenient judge that lets bad answers through. It is `None` when the humans fail
 ## Command line
 
 Run a deterministic judge over a JSONL dataset (one `Case` per line) and compare the
-verdicts with human labels (`evalforge --version` shows the installed release):
+verdicts with human labels (`evalforge --version` shows the installed release; `python -m evalforge` works too when the script is not on PATH):
 
 ```bash
 evalforge run cases.jsonl --judge token_f1 --threshold 0.6 -o verdicts.jsonl
@@ -197,7 +198,7 @@ Requires Python 3.11+.
 python -m venv .venv
 .venv/Scripts/activate   # macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
-ruff format --check . && ruff check . && pytest --cov
+ruff format --check . && ruff check . && mypy && pytest --cov
 ```
 
 ## License
